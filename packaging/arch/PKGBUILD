@@ -5,12 +5,12 @@
 
 pkgname=ryface
 pkgver=0.8.5
-pkgrel=2
+pkgrel=3
 pkgdesc='Windows Hello-style face login in pure Rust: IR liveness, neural recognition on the CPU (replaces howdy)'
 arch=(x86_64 aarch64)
 url='https://github.com/rylos/ryface'
 license=('MIT OR Apache-2.0')
-depends=(pam dbus polkit gcc-libs glibc)
+depends=(pam dbus polkit libgcc glibc)
 makedepends=(cargo)
 optdepends=('systemd: sandboxed service unit, sysusers and tmpfiles')
 provides=(ryface)
