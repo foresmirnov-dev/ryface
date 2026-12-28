@@ -169,6 +169,11 @@ tested); the v4l2loopback bridge keeps working meanwhile since ryface reads any 
   foot on pc-casa. Package `check()` limited to two jobs (OOM on CI runners).
 - pc-casa: Howdy replaced like pc-work, enrolled, working.
 
+## 1.0.0 (2026-12-28)
+
+- First stable release: CLI, JSON, exit codes, configuration and D-Bus API frozen under
+  semantic versioning. M5 is still open and the README says so.
+
 ## Next
 
 - M5: photo and phone attack protocol (≥50 attempts each, 0 accepts).

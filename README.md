@@ -3,21 +3,20 @@
 <h3 align="center">Windows Hello–style face login for Linux, in pure Rust.</h3>
 
 <p align="center">
-A fast, spoof-resistant replacement for <a href="https://github.com/boltgolt/howdy">Howdy</a>:
+A fast replacement, with IR liveness, for <a href="https://github.com/boltgolt/howdy">Howdy</a>:
 sudo, polkit, run0, lock screens, greeters and the console unlock with your face.<br>
 Deep neural networks, <b>CPU only: no GPU, no CUDA, no drivers</b>. Unlocks in under a second.<br>
 No Python, no dlib, no OpenCV. One daemon, one PAM module.
 </p>
 
 <p align="center">
-  <a href="https://github.com/rylos/ryface/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/rylos/ryface?include_prereleases&label=release"></a>
+  <a href="https://github.com/rylos/ryface/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/rylos/ryface?label=release"></a>
   <a href="https://aur.archlinux.org/packages/ryface"><img alt="AUR" src="https://img.shields.io/aur/version/ryface?label=AUR"></a>
   <a href="https://github.com/rylos/ryface/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/rylos/ryface/actions/workflows/ci.yml/badge.svg"></a>
   <a href="#license"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue"></a>
   <img alt="Rust" src="https://img.shields.io/badge/Rust-2024-orange">
   <img alt="CPU only, no GPU" src="https://img.shields.io/badge/CPU%20only-no%20GPU-success">
   <img alt="Linux" src="https://img.shields.io/badge/Linux-any%20distro-333">
-  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-blue">
 </p>
 
 <p align="center">
@@ -26,17 +25,20 @@ No Python, no dlib, no OpenCV. One daemon, one PAM module.
   <a href="#neural-face-recognition"><b>Neural recognition</b></a> ·
   <a href="#coming-from-howdy"><b>From Howdy</b></a> ·
   <a href="#how-it-works"><b>How it works</b></a> ·
+  <a href="#security"><b>Security</b></a> ·
   <a href="docs/"><b>Docs</b></a>
 </p>
 
 Look at the IR camera, and `sudo`, the polkit dialog or the lock screen opens in well
-under a second. Look away, hold up a photo or a phone, and nothing happens: your password
-still works as always.
+under a second. When it does not recognise you, your password works as always.
 
-> [!NOTE]
-> **Beta.** ryface runs daily on the maintainer's machines, where it has replaced Howdy for
-> sudo, polkit, the lock screen and the display manager. Expect rough edges until 1.0; your
-> password always keeps working.
+ryface runs daily on the maintainer's machines, where it has replaced Howdy for sudo,
+polkit, the lock screen and the display manager.
+
+> [!IMPORTANT]
+> Face login is a convenience, like a fingerprint reader, not a stronger password. The
+> liveness check is designed to refuse photos and screens, but it has not yet been through
+> a systematic attack test: see [Security](#security).
 
 ## Fast, on the CPU alone
 
@@ -52,7 +54,7 @@ integrated graphics, a desktop with any graphics card, or a machine with none.
 | **Camera start** | first frame in **~320 ms**, then a steady 30 fps |
 | **GPU** | **not used, not needed** |
 | **Idle cost** | **zero**: the daemon is started on demand by D-Bus and exits after 30 s idle (`daemon.idle_timeout`) |
-| **Dependencies at run time** | libc, libpam, D-Bus, polkit. Nothing else |
+| **Dependencies at run time** | libc, libgcc, libpam, D-Bus, polkit. Nothing else |
 
 Where the time goes in a typical unlock: the camera needs about a third of a second to wake
 up and deliver its first frame; then each frame is detected, aligned and embedded in under
@@ -82,8 +84,8 @@ camera frame goes through four steps, all on the CPU, inside the daemon:
    close together and different people land far apart, whatever the expression, glasses or
    stubble. Its reference accuracy in the OpenCV Zoo evaluation is **99.40 %**.
 4. **Compare and decide.** The embedding is compared with your enrolled ones by cosine
-   similarity. A login needs several matching frames in a row, each also passing the IR
-   liveness check, so one lucky frame is never enough.
+   similarity. A login needs at least two matching frames and a passed IR liveness check,
+   so one lucky frame is never enough.
 
 What this brings in practice:
 
@@ -112,10 +114,11 @@ What this brings in practice:
   networks are embedded in the daemon and pinned by SHA-256, and inference is pure Rust
   ([tract](https://github.com/sonos/tract)). A distribution update can no longer break
   your login, which is what happens to Howdy when `python-dlib` or its dependencies change.
-- **A photo never unlocks.** Like Windows Hello, ryface needs an IR camera and checks that
+- **Built to refuse photos.** Like Windows Hello, ryface needs an IR camera and checks that
   the face is real. It compares frames with the IR emitter on and off: a real face shows 3-D
   relief (the nose sends back far more IR than the cheeks), a print is flat, and screens
-  give off no IR at all. Liveness cannot be switched off for logins.
+  give off no IR at all. Liveness cannot be switched off for logins
+  ([what has been tested](#security)).
 - **Every login point.** sudo, run0, polkit dialogs (including [rbw-enhanced](https://github.com/rylos/rbw) and other password
   managers that unlock through polkit), lock screens, display managers and the console.
   The camera lives in the daemon, so it works even inside polkit's sandboxed helper:
@@ -144,7 +147,7 @@ What this brings in practice:
 | Face detection | dlib HOG by default (hand-made features), CNN only with CUDA to be fast | YuNet neural network, 17 ms on the CPU |
 | Face recognition | dlib ResNet, 128-d (2017) | SFace MobileFaceNet, 128-d, landmark-aligned |
 | Breaks after system updates | often (`python-dlib`, OpenCV, Python versions) | no system ML libraries to break |
-| Photo or phone screen | depends on setup | refused: IR liveness always on |
+| Photo or phone screen | depends on setup | IR liveness check, always on for logins |
 | polkit sandbox (`polkit-agent-helper@`) | needs a systemd drop-in | works unchanged |
 | PAM changes | by hand | `ryface pam enable` / `disable`, with backup |
 | Camera choice | set by hand | IR camera found automatically |
@@ -212,14 +215,26 @@ sudo ryface config set camera.device by-path:pci-0000:02:00.0-usb-0:13.2:1.2-vid
 Use a `by-path:` name when two identical cameras share the same serial number. `by-id:`
 names and `/dev/videoN` paths work too.
 
+Cameras known to work:
+
+| Camera | IR format | Notes |
+|---|---|---|
+| Quanta "HD Camera" (USB) | GREY 480×360 | works as is |
+| Microdia `0c45:6a15` (Dell Precision 5570) | GREY 640×360 | emitter command built in, reported by a user |
+| OmniVision OV7251 (Surface Pro 5, IPU3) | 10-bit packed | set up by ryface, no `media-ctl` script |
+
+Does yours work? [Open an issue](https://github.com/rylos/ryface/issues) with the output of
+`ryface devices` and `ryface doctor`, and it can be added.
+
 ### IR emitter does not light up
 
 Many Windows Hello cameras turn their IR emitter on only after a vendor command (a UVC
 extension-unit control). Check with a phone camera while `ryface test` runs: phones see
 IR, so the LEDs next to the lens should flash. If they stay dark, `ryface test` shows an
 **IR response** near 1.0 and enrolment stops with "the IR emitter does not light the face".
-ryface sends the command itself each time it opens the camera, once you put it in
-`/etc/ryface/config.toml`:
+For the cameras it knows, ryface sends the right command by itself, and `ryface doctor` shows
+it. For any other, put the command in `/etc/ryface/config.toml` and ryface sends it each time
+it opens the camera:
 
 ```toml
 [camera]
@@ -229,14 +244,16 @@ emitter_controls = [ { unit = 14, selector = 6, control = [1, 3, 3, 0, 0, 0, 0, 
 The values depend on the camera. They are the same `unit`, `selector` and `control` that
 [linux-enable-ir-emitter](https://github.com/EmixamPP/linux-enable-ir-emitter) finds, and
 `linux-enable-ir-emitter --grey-devices` lists the controls a camera offers with their
-valid ranges. `camera.emitter = "none"` disables sending them.
+valid ranges. `camera.emitter = "none"` disables sending them. If you find
+values that work, please [report them](https://github.com/rylos/ryface/issues): the next
+release can include them for everyone with that camera.
 
 ### No IR camera
 
 Without an IR camera ryface does not unlock anything: `ryface status` and `ryface doctor`
 say so. The `fallback_rgb = true` setting lets a colour webcam be used for `ryface test` and
 `ryface preview`, but the liveness check needs the IR emitter, so logins with a colour
-webcam always fail. A photo must never be enough.
+webcam always fail.
 
 ### More faces, more users
 
@@ -279,6 +296,10 @@ No polkit sandbox drop-in is needed, unlike with Howdy.
 4 unavailable, 5 daemon unreachable, 6 permission denied, 7 locked out, 10 internal,
 11 not implemented.
 
+**Stable since 1.0.** Commands, `--json` output, exit codes, configuration keys and the
+`org.ryface.Face1` D-Bus API only change in incompatible ways with a new major version. The
+Rust crates are internal and carry no such promise.
+
 ## Configuration
 
 Most people never touch it. Layers, each overriding the previous one: built-in defaults,
@@ -313,10 +334,28 @@ The same split as fprintd: the PAM module never touches the camera or the models
 the daemon and gets back match, no match, spoof or unavailable. Unavailable (no camera,
 lid closed, remote session, lockout) falls through to the password at once.
 
+## Security
+
+- **What it protects against.** Someone else's face, and flat images of yours: the lit/unlit
+  comparison needs the 3-D relief of a real face.
+- **What has been tested.** The maths of the check, with automated tests on flat and
+  face-like samples, and daily use with real faces. **Not yet done:** the planned test
+  with real printed photos and phone screens (at least 50 attempts each).
+- **What it does not protect against.** A 3-D mask, or an identical twin. For those, and for
+  anything that deserves a real secret, use the password.
+- **Limits built in.** Five failed attempts lock face login for five minutes, remote sessions
+  are refused, and similarity and liveness cannot be set below the safe minimum.
+
+The full threat model is in [04-security](docs/phase0/04-security.md). `liveness = "strict"`
+in `[auth]` asks for more evidence before unlocking. Found a way to fool it? Please
+[open an issue](https://github.com/rylos/ryface/issues) asking for a private contact, without
+the details.
+
 ## Documentation
 
 | Document | Content |
 |---|---|
+| [CHANGELOG](CHANGELOG.md) | What changed in each release |
 | [00-context](docs/phase0/00-context.md) | What breaks with Howdy today, goals, non-goals, target hardware |
 | [01-research](docs/phase0/01-research.md) | Howdy 3.0, Windows Hello, fprintd, polkit, Rust ecosystem, models and licenses |
 | [02-architecture](docs/phase0/02-architecture.md) | Components, pipeline, D-Bus API, storage, PAM module, CLI contract |
@@ -326,7 +365,6 @@ lid closed, remote session, lockout) falls through to the password at once.
 | [06-roadmap](docs/phase0/06-roadmap.md) | Milestones and acceptance criteria |
 | [07-portability](docs/phase0/07-portability.md) | Standards and portability |
 | [progress](docs/phase1/progress.md) | Implementation log and measurements |
-| [CHANGELOG](CHANGELOG.md) | What changed in each release |
 
 ## License
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0 — 2026-12-28
+
+First stable release. Commands, `--json` output, exit codes, configuration keys and the
+`org.ryface.Face1` D-Bus API now only change in incompatible ways with a new major version.
+Nothing to do when upgrading from 0.8.
+
+- Arch packages depend on `libgcc` instead of `gcc-libs`, which Arch is about to remove (#3).
+- Arch packages build with `rustup` and no default toolchain (#2).
+- README: cameras known to work, and a Security section that says what the liveness check
+  covers and what has not been tested yet (real printed photos and phone screens).
+- `ryface bench`, never implemented, is no longer listed in the help. `import-howdy` says
+  that Howdy models cannot be imported.
+- Default configuration: comments mark the settings that have no effect yet
+  (`camera.warmup_frames`, `[privacy]`) and say what `camera.fallback_rgb` really does.
+
 ## 0.8.5 — 2026-12-20
 
 - Dependencies updated: yanked `serde` and `pin-project-lite` releases and the `serde_json`

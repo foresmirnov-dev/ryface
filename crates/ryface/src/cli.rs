@@ -139,13 +139,14 @@ pub enum Command {
     },
     /// Check the installation and explain problems.
     Doctor,
-    /// Measure genuine/impostor scores and FAR/FRR per threshold.
+    /// Measure genuine/impostor scores and FAR/FRR per threshold (not implemented yet).
+    #[command(hide = true)]
     Bench {
         /// Record sessions for later evaluation into this directory.
         #[arg(long)]
         collect: Option<PathBuf>,
     },
-    /// Import face models enrolled with Howdy.
+    /// Explain how to move from Howdy (its models cannot be imported).
     ImportHowdy {
         #[command(flatten)]
         user: UserArg,
