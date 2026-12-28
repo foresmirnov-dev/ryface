@@ -6,6 +6,9 @@ First stable release. Commands, `--json` output, exit codes, configuration keys 
 `org.ryface.Face1` D-Bus API now only change in incompatible ways with a new major version.
 Nothing to do when upgrading from 0.8.
 
+- **Security:** `zbus` updated to 5.19.1 (RUSTSEC-2026-0724). With some D-Bus brokers, any
+  local user could send a message that made `ryfaced` stop answering until it was restarted;
+  the password kept working. Updating is recommended.
 - Arch packages depend on `libgcc` instead of `gcc-libs`, which Arch is about to remove (#3).
 - Arch packages build with `rustup` and no default toolchain (#2).
 - README: cameras known to work, and a Security section that says what the liveness check

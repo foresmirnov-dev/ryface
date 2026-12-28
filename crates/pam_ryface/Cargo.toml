@@ -16,7 +16,7 @@ ryface-proto.workspace = true
 nonstick.workspace = true
 libc = "0.2"
 serde_json.workspace = true
-zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
+zbus = { version = "5.19.1", default-features = false, features = ["async-io", "blocking-api"] }
 
 [lints]
 workspace = true

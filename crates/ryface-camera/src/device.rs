@@ -314,6 +314,6 @@ impl Device {
         self.ioctl(VIDIOC_S_PARM, &mut p).ok()?;
         // SAFETY: the driver filled `capture` for a VIDEO_CAPTURE buffer type.
         let t = unsafe { p.parm.capture.timeperframe };
-        (t.numerator > 0).then(|| t.denominator as f32 / t.numerator as f32)
+        (t.numerator > 0).then_some(t.denominator as f32 / t.numerator as f32)
     }
 }

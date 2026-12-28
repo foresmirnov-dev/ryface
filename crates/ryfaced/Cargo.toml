@@ -17,7 +17,7 @@ ryface-vision.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 libc = "0.2"
-zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }
+zbus = { version = "5.19.1", default-features = false, features = ["async-io", "blocking-api"] }
 blocking = "1"
 async-io = "2"
 landlock = "0.4"
